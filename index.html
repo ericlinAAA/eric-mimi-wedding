@@ -100,9 +100,19 @@
     const params = new URLSearchParams(window.location.search);
     const guestKey = params.get("k");
     const extraQr = params.get("qr");
+    const toTarget = (params.get("to") || "").trim().toLowerCase();
+    const ALLOWED_PATHS = {
+      "": "/",
+      "admin": "/admin",
+      "slideshow": "/slideshow",
+      "video-slideshow": "/video-slideshow",
+      "gallery": "/gallery",
+      "videos": "/videos"
+    };
 
     function buildTarget(baseUrl) {
       const u = new URL(baseUrl);
+      u.pathname = ALLOWED_PATHS[toTarget] || "/";
       if (guestKey) u.searchParams.set("k", guestKey);
       if (extraQr) u.searchParams.set("qr", extraQr);
       return u.toString();
