@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>正在前往 Eric ❤️ Mimi 婚禮互動牆｜不准林鄭脫逃</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #ffeef2 0%, #fff8f4 55%, #fdf2e9 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #3a2a2d;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 36px 26px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(185, 78, 103, 0.14);
+      border: 2px solid #f6dce2;
+    }
+    .pill {
+      display: inline-block;
+      background: #fff0f4;
+      color: #b94e67;
+      border: 1px solid #f4c6d1;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 26px;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 18px;
+      color: #745d63;
+      line-height: 1.6;
+    }
+    .spinner {
+      width: 46px;
+      height: 46px;
+      margin: 12px auto 18px;
+      border: 5px solid #f6d8e0;
+      border-top-color: #d96b83;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn {
+      display: none;
+      width: 100%;
+      min-height: 58px;
+      border: none;
+      border-radius: 18px;
+      background: #d96b83;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      text-decoration: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .countdown {
+      margin-top: 12px;
+      font-size: 15px;
+      color: #8f747b;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="pill">💍 不准林鄭脫逃 💍</div>
+    <h1>Eric ❤️ Mimi 婚禮互動牆</h1>
+    <div id="spinner" class="spinner"></div>
+    <p id="statusText">正在為您開啟婚禮相簿，請稍候一秒...</p>
+    <a id="manualBtn" class="btn" href="#">📸 點我手動進入婚禮互動牆</a>
+    <div id="countdown" class="countdown"></div>
+  </main>
+
+  <script>
+    const statusText = document.getElementById("statusText");
+    const manualBtn = document.getElementById("manualBtn");
+    const spinner = document.getElementById("spinner");
+    const countdownEl = document.getElementById("countdown");
+
+    const params = new URLSearchParams(window.location.search);
+    const guestKey = params.get("k");
+    const extraQr = params.get("qr");
+
+    function buildTarget(baseUrl) {
+      const u = new URL(baseUrl);
+      if (guestKey) u.searchParams.set("k", guestKey);
+      if (extraQr) u.searchParams.set("qr", extraQr);
+      return u.toString();
+    }
+
+    let retryTimer = null;
+
+    function clearRetryTimer() {
+      if (retryTimer !== null) {
+        clearInterval(retryTimer);
+        retryTimer = null;
+      }
+    }
+
+    function scheduleRetry(sec) {
+      clearRetryTimer();
+      let left = sec;
+      countdownEl.textContent = `將在 ${left} 秒後自動重新連線...`;
+      retryTimer = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearRetryTimer();
+          connect();
+        } else {
+          countdownEl.textContent = `將在 ${left} 秒後自動重新連線...`;
+        }
+      }, 1000);
+    }
+
+    async function connect() {
+      clearRetryTimer();
+      countdownEl.textContent = "";
+      spinner.style.display = "block";
+      statusText.textContent = "正在為您開啟婚禮相簿，請稍候一秒...";
+      try {
+        const resp = await fetch(`./target.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error("無法讀取轉址設定");
+        const data = await resp.json();
+        const rawUrl = (data && data.url ? String(data.url).trim() : "");
+        if (!rawUrl.startsWith("https://")) {
+          throw new Error("婚禮伺服器尚未開啟或正在重連中");
+        }
+        const finalUrl = buildTarget(rawUrl);
+        manualBtn.onclick = null;
+        manualBtn.textContent = "📸 點我手動進入婚禮互動牆";
+        manualBtn.href = finalUrl;
+        manualBtn.style.display = "inline-flex";
+        window.location.replace(finalUrl);
+      } catch (err) {
+        spinner.style.display = "none";
+        statusText.textContent = "婚禮互動牆正在啟動或網路重新連線中，請稍候幾秒再試！";
+        manualBtn.href = "#";
+        manualBtn.textContent = "🔄 立即重試連線";
+        manualBtn.style.display = "inline-flex";
+        manualBtn.onclick = (e) => {
+          e.preventDefault();
+          connect();
+        };
+        scheduleRetry(5);
+      }
+    }
+
+    connect();
+  </script>
+</body>
+</html>
