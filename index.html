@@ -106,15 +106,35 @@
       "admin": "/admin",
       "slideshow": "/slideshow",
       "video-slideshow": "/video-slideshow",
+      "mixed-slideshow": "/mixed-slideshow",
       "gallery": "/gallery",
       "videos": "/videos"
     };
+
+    function getOrCreateStableUid() {
+      try {
+        let uid = localStorage.getItem("eric_mimi_wedding_uid");
+        if (!uid || !/^[a-f0-9]{24,48}$/i.test(uid)) {
+          const bytes = new Uint8Array(16);
+          crypto.getRandomValues(bytes);
+          uid = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem("eric_mimi_wedding_uid", uid);
+        }
+        return uid;
+      } catch (_) {
+        return "";
+      }
+    }
 
     function buildTarget(baseUrl) {
       const u = new URL(baseUrl);
       u.pathname = ALLOWED_PATHS[toTarget] || "/";
       if (guestKey) u.searchParams.set("k", guestKey);
       if (extraQr) u.searchParams.set("qr", extraQr);
+      if (toTarget === "" || toTarget === "gallery" || toTarget === "videos") {
+        const stableUid = getOrCreateStableUid();
+        if (stableUid) u.searchParams.set("u", stableUid);
+      }
       return u.toString();
     }
 
